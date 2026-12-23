@@ -25,6 +25,10 @@ label{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--muted)
 input{accent-color:var(--sun)}
 #info{min-height:104px;font-size:.92rem;line-height:1.5;color:var(--muted);background:#ffffff0a;border:1px solid #ffffff14;border-radius:14px;padding:8px 12px}
 #info b{color:var(--sun);font-size:1.15rem}
+#intro{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;background:#05061ae6}
+#intro h1{margin:0;font-size:2rem}
+#go{font-size:1.15rem;font-weight:700;padding:10px 34px;background:var(--sun);color:#1a1200;border-radius:30px}
+#go:hover{background:#ffd66b}
 #panel{flex-shrink:0}
 #view{min-height:260px}
 #names button{flex:0 0 auto;border-radius:20px}
@@ -37,6 +41,7 @@ input{accent-color:var(--sun)}
 </style>
 </head>
 <body>
+<div id="intro"><h1>আমাদের সৌরজগৎ</h1><button id="go" onclick="this.parentNode.remove()">শুরু করুন</button></div>
 <div id="view" aria-label="সৌরজগতের 3D দৃশ্য"></div>
 <div id="panel">
 <div class="row" id="names"><button id="all">পুরোটা</button></div>
@@ -197,19 +202,28 @@ function chord(){
 const mu=document.getElementById('music');
 let played=false;
 const wanted=()=>mu.getAttribute('aria-pressed')==='true';
+// নিজের গান: এই HTML ফাইলের পাশে music.mp3 রাখুন, অথবা নিচের পাথ বদলান
+const SONG='music.mp3';
+const song=new Audio(SONG);song.loop=true;
+let noSong=false;song.onerror=()=>{noSong=true};
+const playing=()=>noSong?!!ac&&ac.state==='running':!song.paused;
 function startMusic(){
+  if(noSong){synth();return}
+  song.play().catch(e=>{if(e.name!=='NotAllowedError'){noSong=true;synth()}});
+}
+function synth(){
   if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.destination;played=false;timer=setInterval(chord,6000)}
   ac.resume().then(()=>{if(ac&&!played){played=true;chord()}});
 }
 mu.onclick=()=>{
-  if(wanted()&&(!ac||ac.state!=='running')){startMusic();return}
+  if(wanted()&&!playing()){startMusic();return}
   const on=!wanted();mu.setAttribute('aria-pressed',on);
-  if(on)startMusic();else if(ac){clearInterval(timer);ac.close();ac=null}
+  if(on)startMusic();else{song.pause();if(ac){clearInterval(timer);ac.close();ac=null}}
 };
 // ব্রাউজার আটকালে প্রথম ছোঁয়াতেই বাজবে
 const wake=e=>{if(wanted()&&e.target!==mu)startMusic()};
 document.addEventListener('pointerup',wake);document.addEventListener('keydown',wake);
-startMusic();
+document.getElementById('go').addEventListener('click',startMusic);
 function applyLang(){
   mu.textContent=tr('মিউজিক','Music');
   const set=(id,b,e)=>document.getElementById(id).textContent=tr(b,e);
